@@ -1,0 +1,191 @@
+🧠 New Idea (Simplified Architecture)
+
+Instead of MQTT + broker complexity, you’ll build:
+
+🏠 “Smart Home Simulation API System”
+Components:
+Python server (Flask/FastAPI)
+IoT devices = Python scripts
+temperature sensor
+door lock
+light controller
+HTTP requests between them
+🔥 Why this is actually better for your project
+
+You now get:
+
+Easier to demo
+Easier to attack
+Easier to explain
+Perfect for showing:
+encryption
+authentication
+replay attacks
+spoofing
+
+Professors LOVE this because it’s clear.
+
+🧱 1. FINAL SYSTEM DESIGN
+Server (central controller)
+Receives sensor data
+Sends commands to devices
+Stores “device registry”
+Devices
+
+Each device:
+
+sends HTTP request to server
+receives commands via polling or endpoint
+⚙️ 2. INSECURE VERSION (build this first)
+🔴 Server (Flask)
+from flask import Flask, request, jsonify
+
+app = Flask(__name__)
+
+devices = {}
+
+@app.route("/register", methods=["POST"])
+def register():
+    data = request.json
+    devices[data["device_id"]] = data["type"]
+    return {"status": "registered"}
+
+@app.route("/send_data", methods=["POST"])
+def send_data():
+    print("DATA:", request.json)
+    return {"status": "ok"}
+
+@app.route("/command", methods=["POST"])
+def command():
+    return {"cmd": "UNLOCK_DOOR"}
+
+app.run(port=5000)
+🔴 Sensor (no security)
+import requests
+import random
+import time
+
+device_id = "sensor1"
+
+requests.post("http://localhost:5000/register", json={
+    "device_id": device_id,
+    "type": "temperature"
+})
+
+while True:
+    temp = random.randint(60, 90)
+
+    requests.post("http://localhost:5000/send_data", json={
+        "device_id": device_id,
+        "temp": temp
+    })
+
+    print("Sent temp:", temp)
+    time.sleep(3)
+💥 3. WHAT MAKES THIS INSECURE (your attack section)
+
+You can demonstrate:
+
+❌ Attack 1: Eavesdropping
+HTTP traffic is plaintext
+attacker sees temperature values
+❌ Attack 2: Command injection
+
+Anyone can do:
+
+curl -X POST http://localhost:5000/command
+
+→ server returns “UNLOCK_DOOR”
+
+❌ Attack 3: Fake device
+
+Anyone can register:
+
+{
+  "device_id": "hacker_device",
+  "type": "door_lock"
+}
+🔐 4. SECURE VERSION (this is your main grade section)
+
+Now you add 3 security mechanisms from class:
+
+🛡️ 1. TLS Encryption (Flask HTTPS)
+
+Run server with SSL:
+
+app.run(port=5000, ssl_context=("cert.pem", "key.pem"))
+
+Now:
+
+traffic is encrypted
+Wireshark shows nothing readable
+🛡️ 2. Authentication (API keys)
+
+Modify server:
+
+VALID_KEYS = {"sensor1": "abc123"}
+
+@app.route("/send_data", methods=["POST"])
+def send_data():
+    data = request.json
+
+    if data.get("api_key") != VALID_KEYS.get(data["device_id"]):
+        return {"error": "unauthorized"}, 403
+
+    return {"status": "accepted"}
+🛡️ 3. Message Integrity (HMAC)
+
+Device sends signed data:
+
+import hmac
+import hashlib
+secret = b"abc123"
+
+msg = str(temp).encode()
+signature = hmac.new(secret, msg, hashlib.sha256).hexdigest()
+
+requests.post("https://localhost:5000/send_data", json={
+    "device_id": device_id,
+    "temp": temp,
+    "sig": signature
+})
+
+Server verifies:
+
+expected = hmac.new(secret, str(data["temp"]).encode(), hashlib.sha256).hexdigest()
+
+if expected != data["sig"]:
+    return {"error": "tampered data"}, 403
+💥 5. YOUR “BROKEN STATE” DEMO (VERY IMPORTANT FOR GRADING)
+
+You explicitly show:
+
+Without security:
+attacker can spoof device
+attacker can change temperature
+attacker can send fake unlock commands
+With security:
+TLS blocks sniffing
+API keys block spoofing
+HMAC blocks tampering
+🎯 6. WHAT YOUR PROJECT BECOMES (clean explanation)
+
+A smart home IoT system using a central server and multiple simulated devices. We evaluate insecure HTTP communication versus a secure design using TLS encryption, API-based authentication, and message integrity checks.
+
+🧠 7. WHY THIS WILL GET YOU A HIGH GRADE
+
+You hit all rubric points:
+
+✔ Mechanisms (30)
+TLS
+authentication
+HMAC integrity
+✔ Justification (20)
+each mechanism mapped to attack
+✔ Failure case (20)
+spoofing works without auth
+sniffing works without TLS
+tampering works without HMAC
+✔ Presentation (30)
+easy live demo
+toggle insecure vs secure
