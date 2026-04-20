@@ -1,0 +1,156 @@
+🎬 1. Your Demo Story (what you are showing)
+
+You will present 3 phases:
+
+1. ❌ Insecure system (no protections)
+2. 💥 Attack happens (real exploit)
+3. 🔐 Secure system (same system, now protected)
+
+That’s it. Simple narrative = high clarity score.
+
+🧱 2. Setup BEFORE class (VERY IMPORTANT)
+
+You should prepare 2 terminal windows + 1 browser/terminal attacker
+
+You will run:
+Terminal 1 — Server
+python insecure/server.py
+Terminal 2 — IoT sensor
+python insecure/sensor.py
+Terminal 3 — Attacker
+
+Used for:
+
+curl commands
+or Python script
+or Wireshark
+🧪 3. DEMO PHASE 1 — “Normal system working”
+
+Say this:
+
+“This is our smart home system without security mechanisms.”
+
+Show:
+sensor sending data
+server receiving it
+
+Example output:
+
+Sent temp: 72
+DATA: {'temp': 72}
+
+✔ This proves system works
+
+💥 4. DEMO PHASE 2 — ATTACK (this is the money part)
+
+Now you show how insecure it is.
+
+🔓 Attack 1: Fake device injection
+
+Run this:
+
+curl -X POST http://localhost:5000/send_data \
+-H "Content-Type: application/json" \
+-d '{"device_id":"hacker","temp":999}'
+Say:
+
+“An attacker can impersonate any IoT device without authentication.”
+
+✔ Server accepts it
+✔ Shows fake data
+
+🔓 Attack 2: Command spoofing (door unlock)
+curl -X POST http://localhost:5000/command
+
+Server response:
+
+UNLOCK_DOOR
+Say:
+
+“Without authentication, anyone can send commands to devices.”
+
+🔓 Attack 3 (optional but strong): sniffing
+
+Open Wireshark and say:
+
+“Since this is HTTP, all traffic is visible in plaintext.”
+
+Show:
+
+temperature values readable
+JSON visible
+🔐 5. DEMO PHASE 3 — SECURE VERSION
+
+Now you restart system:
+
+python secure/server.py
+python secure/sensor.py
+Show same attacker attempts FAIL:
+❌ Fake device now rejected:
+curl ... send_data
+
+Response:
+
+403 Unauthorized
+Say:
+
+“Now the server requires authentication using API keys.”
+
+❌ Sniffing no longer works
+Wireshark shows encrypted TLS traffic
+
+Say:
+
+“TLS encrypts all communication, preventing eavesdropping.”
+
+❌ Tampering fails
+HMAC check fails
+🧠 6. What YOU SAY during demo (important)
+
+Keep it structured like this:
+
+Phase 1
+
+“This is the baseline IoT system using HTTP. It works but assumes a trusted network.”
+
+Phase 2
+
+“We demonstrate three attacks: spoofing, command injection, and eavesdropping.”
+
+Phase 3
+
+“We mitigate these using TLS, authentication, and message integrity checks.”
+
+⚡ 7. What makes your demo “A-level”
+
+Professors are looking for:
+
+✔ Clear attack
+
+You literally show it working
+
+✔ Clear fix
+
+Same system, patched
+
+✔ Repeatable evidence
+
+Same commands → different results
+
+🧰 8. Backup plan (VERY SMART)
+
+Always have:
+
+If Wireshark fails:
+use curl demo only
+If server crashes:
+restart script quickly (no one cares if it's manual)
+If network issues:
+run everything localhost (recommended anyway)
+🎯 9. Simple checklist for demo day
+
+✔ 2 terminals open
+✔ insecure system runs first
+✔ attacker command ready to copy-paste
+✔ secure system ready in second folder
+✔ Wireshark optional but impressive
