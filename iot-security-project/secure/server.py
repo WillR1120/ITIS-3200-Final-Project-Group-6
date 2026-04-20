@@ -31,6 +31,8 @@ def send_data():
 def command():
     token = request.headers.get("Authorization")
 
+    print("[DEBUG] token received:", token)
+
     if token != "Bearer admin-token":
         return {"error": "unauthorized"}, 403
 
